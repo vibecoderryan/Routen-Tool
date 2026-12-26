@@ -8,13 +8,14 @@
   <link rel="stylesheet" href="leaflet.css">
   <link rel="stylesheet" href="style.css">
   <script defer src="leaflet.js"></script>
+  <script defer src="editor-model.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
 <header class="app-header">
   <button id="home" class="brand" title="Projektübersicht" aria-label="Routen Tool – Projektübersicht">
     <span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M7 25V16L17 6h8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7" cy="25" r="3" fill="currentColor"/><circle cx="17" cy="6" r="2.8" fill="currentColor"/><circle cx="25" cy="6" r="3" fill="currentColor"/></svg></span>
-    <span><strong>Routen Tool</strong><small>Version 1.1</small></span>
+    <span><strong>Routen Tool</strong><small>Version 1.2</small></span>
   </button>
   <nav class="main-nav" aria-label="Hauptnavigation">
     <button id="navProjects">Projekte</button>
@@ -40,6 +41,7 @@
       <button id="save" class="primary">Speichern</button>
       <button id="copy" title="Projekt unter neuer ID speichern">Als Kopie</button>
       <button id="editorImport">JSON öffnen</button>
+      <button id="historyUndo" title="Rückgängig (Strg/Z)">↶</button><button id="historyRedo" title="Wiederholen (Strg/Umschalt/Z)">↷</button>
     </div>
     <div class="toolbar-group view-group">
       <label class="sr-only" for="mode">Darstellung</label>
@@ -55,14 +57,18 @@
     <button id="selectTool" class="tool" aria-pressed="true" title="Karte verschieben oder Punkte auswählen"><span aria-hidden="true">↖</span><small>Auswahl</small></button>
     <button id="addPoint" class="tool" aria-pressed="false" title="Punkte auf die Karte setzen"><span aria-hidden="true">＋</span><small>Punkt</small></button>
     <button id="toolLine" class="tool" title="Neue Linie"><span aria-hidden="true">╱</span><small>Linie</small></button>
-    <button id="toolUndo" class="tool" title="Letzten Punkt entfernen"><span aria-hidden="true">↶</span><small>Entfernen</small></button>
+    <button id="toolPolygon" class="tool" aria-pressed="false" title="Fläche zeichnen"><span aria-hidden="true">⬠</span><small>Fläche</small></button>
+    <button id="toolBuilding" class="tool" aria-pressed="false" title="Rechteckiges Gebäude zeichnen"><span aria-hidden="true">▭</span><small>Gebäude</small></button>
+    <button id="toolArrow" class="tool" aria-pressed="false" title="Pfeil zeichnen"><span aria-hidden="true">➜</span><small>Pfeil</small></button>
+    <button id="toolText" class="tool" aria-pressed="false" title="Text setzen"><span aria-hidden="true">T</span><small>Text</small></button>
+    <button id="toolSymbol" class="tool" aria-pressed="false" title="Symbol setzen"><span aria-hidden="true">◇</span><small>Symbol</small></button>
     <div class="tool-divider"></div>
     <button id="toolMap" class="tool" title="Kartenausschnitt und Hintergrund"><span aria-hidden="true">▧</span><small>Karte</small></button>
     <button id="toolExport" class="tool" title="Exportoptionen"><span aria-hidden="true">⇩</span><small>Export</small></button>
   </nav>
   <div class="workspace">
     <div class="canvas-header"><div><strong id="displayTitle">Mein Linienplan</strong><small id="status" role="status" aria-live="polite">Bereit. Setze den ersten Punkt.</small></div><span id="modeBadge" class="pill">GEOGRAFISCH</span></div>
-    <div id="map"><div id="blankHint">Rasterkarte · OSM-Hintergrund rechts aktivieren</div></div>
+    <div id="map"><div id="blankHint">Rasterkarte · OSM-Hintergrund rechts aktivieren</div><div id="drawingActions" hidden><span id="drawingHint"></span><button id="finishShape" class="primary">Fertig</button><button id="cancelShape">Abbrechen</button></div></div>
     <div id="diagram" hidden></div>
     <div id="mapLegend"></div>
     <footer><span id="mapPosition">Geografisch</span><span>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a> · <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a> · Nur Planung</span></footer>
@@ -71,6 +77,8 @@
     <div class="inspector-head"><strong>Eigenschaften</strong><button id="closeInspector" class="subtle" aria-label="Eigenschaften schließen">×</button></div>
     <div class="inspector-tabs" role="tablist" aria-label="Eigenschaften auswählen">
       <button id="tabLines" role="tab" aria-selected="true" aria-controls="linesPanel">Linien</button>
+      <button id="tabObjects" role="tab" aria-selected="false" aria-controls="objectsPanel">Objekte</button>
+      <button id="tabLayers" role="tab" aria-selected="false" aria-controls="layersPanel">Ebenen</button>
       <button id="tabMap" role="tab" aria-selected="false" aria-controls="mapPanel">Karte</button>
       <button id="tabExport" role="tab" aria-selected="false" aria-controls="outputPanel">Export</button>
     </div>
@@ -80,6 +88,10 @@
         <div class="section-title"><h2>Linien</h2><button id="addLine" class="small">＋ Linie</button></div>
         <div id="lines"></div>
         <label>Linienname<input id="lineName" maxlength="60"></label>
+        <label>Ebene der Linie<select id="lineLayer"></select></label>
+        <label>Linienstärke<input id="lineWidth" type="number" min="1" max="18" step="1"></label>
+        <label>Linienstil<select id="lineDash"><option value="solid">Durchgezogen</option><option value="dash">Gestrichelt</option><option value="dot">Gepunktet</option></select></label>
+        <label>Deckkraft (%)<input id="lineOpacity" type="number" min="10" max="100"></label>
         <div class="row"><label>Farbe <input type="color" id="lineColor"></label><button id="delLine" class="danger">Linie löschen</button></div>
         <div class="section-title"><h2>Wegpunkte</h2><button id="undo" class="small">Letzten entfernen</button></div>
         <p class="hint">Mit dem Punktwerkzeug Punkte setzen. Zum Verschieben einen Punkt auf der Karte ziehen.</p>
@@ -88,11 +100,49 @@
         <button id="clearRoute" class="wide">Gerade Verbindungen</button>
         <p class="hint" id="routeInfo"></p>
       </section>
+      <section id="objectsPanel" role="tabpanel" aria-labelledby="tabObjects" hidden>
+        <div class="section-title"><h2>Auswahl</h2><button id="multiSelect" class="small" aria-pressed="false">Mehrfachauswahl</button></div>
+        <p id="selectionInfo" class="hint">Keine Objekte ausgewählt.</p>
+        <div class="obj-actions">
+          <button id="groupObjects">Gruppieren</button><button id="ungroupObjects">Gruppe lösen</button>
+          <button id="copyObjects">Kopieren</button><button id="pasteObjects">Einfügen</button>
+          <button id="duplicateObjects">Duplizieren</button><button id="deleteObjects" class="danger">Löschen</button>
+        </div>
+        <label>Auswahl auf Ebene verschieben<select id="selectionLayer"></select></label>
+        <button id="moveSelectionLayer" class="wide">Ebene wechseln</button>
+        <h2>Zeichnung</h2>
+        <div id="objectList"></div>
+        <h2>Neue Objekte</h2>
+        <label>Textinhalt<input id="newText" maxlength="100" value="Text"></label>
+        <label>Symbol für nächstes Objekt<select id="newSymbol"><option value="circle">Kreis</option><option value="square">Quadrat</option><option value="diamond">Raute</option><option value="triangle">Dreieck</option><option value="cross">Kreuz</option></select></label>
+        <div id="objectProperties" hidden>
+          <h2>Objekteigenschaften</h2>
+          <label>Name<input id="objectName" maxlength="100"></label>
+          <label id="objectTextLabel">Text<input id="objectText" maxlength="100"></label>
+          <label id="objectSymbolLabel">Symbol<select id="objectSymbol"><option value="circle">Kreis</option><option value="square">Quadrat</option><option value="diamond">Raute</option><option value="triangle">Dreieck</option><option value="cross">Kreuz</option></select></label>
+          <div class="row"><label>Farbe<input id="objectColor" type="color"></label><label id="objectFillLabel">Füllfarbe<input id="objectFill" type="color"></label></div>
+          <label>Linienstärke<input id="objectWidth" type="number" min="1" max="18"></label>
+          <label>Deckkraft (%)<input id="objectOpacity" type="number" min="10" max="100"></label>
+          <label id="objectFillOpacityLabel">Füllung (%)<input id="objectFillOpacity" type="number" min="0" max="100"></label>
+          <label id="objectSizeLabel">Größe<input id="objectSize" type="number" min="10" max="64"></label>
+          <label>Linienstil<select id="objectDash"><option value="solid">Durchgezogen</option><option value="dash">Gestrichelt</option><option value="dot">Gepunktet</option></select></label>
+        </div>
+      </section>
+      <section id="layersPanel" role="tabpanel" aria-labelledby="tabLayers" hidden>
+        <div class="section-title"><h2>Ebenen</h2><button id="addLayer" class="small">＋ Ebene</button></div>
+        <p class="hint">Die oberste Ebene liegt im Vordergrund. Neue Objekte werden auf der aktiven Ebene erstellt.</p>
+        <div id="layerList"></div>
+        <label>Aktive Ebene umbenennen<input id="layerName" maxlength="60"></label>
+        <button id="deleteLayer" class="wide danger">Leere Ebene löschen</button>
+      </section>
       <section id="mapPanel" role="tabpanel" aria-labelledby="tabMap" hidden>
         <h2>Darstellung</h2>
         <label class="check"><input id="osm" type="checkbox"> OSM-Hintergrund (online)</label>
         <label class="check"><input id="labels" type="checkbox" checked> Beschriftungen anzeigen</label>
         <label class="check"><input id="legend" type="checkbox" checked> Legende anzeigen</label>
+        <h2>Einrasten</h2>
+        <label class="check"><input id="snapGrid" type="checkbox"> Am Ansichts-Raster</label>
+        <label class="check"><input id="snapObjects" type="checkbox"> An vorhandenen Punkten</label>
         <h2>Kartenausschnitt</h2>
         <label>OSM-Kartenlink oder Koordinaten<input id="placeLink" type="text" placeholder="52.346, 13.617"></label>
         <button id="openPlace" class="wide">Ausschnitt übernehmen</button>
@@ -106,7 +156,7 @@
         <button id="svgExport" class="wide">SVG-Grafik</button>
         <button id="print" class="wide">PDF / Druck</button>
         <button id="mapPrint" class="wide">Karte drucken (mit Hintergrund)</button>
-        <p class="hint">SVG und Diagramm-PDF enthalten die Linienansicht ohne Kartenkacheln.</p>
+        <p class="hint">SVG und Diagramm-PDF enthalten alle sichtbaren Zeichenobjekte und Linien ohne Kartenkacheln.</p>
         <h2>Projektsicherung</h2>
         <button id="download" class="wide">JSON exportieren</button>
         <p class="hint">Bearbeitbare Projektdatei zur Sicherung oder Übertragung.</p>

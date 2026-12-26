@@ -1,15 +1,15 @@
-# Prüfung – Routen Tool 1.1
+# Prüfung – Routen Tool 1.2
 
 Erfolgreich geprüft:
-- JavaScript-Syntax (Node.js).
-- Einmalige HTML-IDs, Referenzen aus JavaScript und aria-controls sowie vorhandene lokale Skript- und Stylesheet-Dateien.
-- Funktionssimulation der gesamten Anwendungsinitialisierung mit Test-DOM, Test-Karte und lokalem Speicher: bestehende Projekte der Version 1.0, Projektübersicht und Suche, Auswahl eines Projekts, Theme-Wechsel und Speicherung, Navigation ohne Verlust des geöffneten Projekts, Punktwerkzeug, Routenverarbeitung mit simuliertem OSRM-Ergebnis, Projektspeicherung und Kopieren, 45°-Ansicht und Aufruf von SVG-/JSON-Export und Druck, Eigenschaften-Register und mobiles Ein-/Ausklappen, Neuanlage.
+- JavaScript-Syntax aller eigenen Skripte und Leaflet.
+- HTML-IDs, referenzierte lokale Assets und Dateistruktur ohne Unterordner.
+- Simulierte Anwendungsinitialisierung mit Test-DOM und Test-Karte aus Version 1.1: Projektübersicht, Suche, Theme, Altprojekt öffnen, Wegpunkte, OSRM-Ergebnisverarbeitung, Kopie, Speichern, Export-Aufrufe, mobile Eigenschaften.
+- Simulierter Arbeitsablauf für alle fünf neuen Zeichentypen: Fläche, Gebäude, Pfeil, Text, Symbol. Eigenschaften, Ebenen anlegen/benennen, Sichtbarkeit, Sperre, Mehrfachauswahl, gruppieren/auflösen, Kopieren/Einfügen, duplizieren, Verschieben, Löschen, Rückgängig/Wiederholen, Snap-Einstellung, schematischer SVG-Aufbau, gespeicherte Ebenen und Objekte.
+- Projektmodell: Migration älterer Daten, Layer-Referenzen sowie geometrische Objektvalidierung; Gruppen und Kopien erhalten IDs und Referenzen.
 - ZIP-Integritätsprüfung.
 
 Einschränkungen:
-- Die Tests simulieren DOM, Kartenbibliothek und OSRM und ersetzen keinen visuellen Browsertest.
-- Kein echter Browser verfügbar (/usr/bin/chromium verweist auf ein fehlendes Browserprogramm).
-- Responsive Darstellung, Druckergebnis, echte OSM-Kacheln und Live-Routing konnten deshalb nicht in Chromium/Safari visuell geprüft werden.
-- Noch kein Deployment auf Netlify durchgeführt.
-
-Zusätzliche Paketprüfung: Alle Dateien im ZIP-Hauptverzeichnis. Die umgestellten HTML- und CSS-Asset-Verweise wurden statisch auf Existenz geprüft.
+- Die Tests ersetzen keinen vollständigen Browser- oder visuellen Test. Chromium ist in dieser Umgebung nicht installiert; reale Leaflet-Zeicheninteraktionen, iPhone/iPad-Darstellung, Live-OSRM/OSM und Druckausgabe wurden daher nicht im Browser verifiziert.
+- Raster ist bildschirmbezogen und zoomabhängig, nicht metrisch.
+- Freie direkte Bearbeitung erfolgt im Geo-Modus; schematische Linien bleiben abgeleitet.
+- Dauerhafte Projektversionshistorie, weitere Symbolbibliotheken, PWA und neue Kartenstile bleiben für kommende Versionen geplant.

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2 – Zeichenwerkzeuge und Ebenen
+- Flächen, rechteckige Gebäude, Pfeile, Texte und fünf geometrische Symbole.
+- Ebenen anlegen, umbenennen, ein-/ausblenden, sperren, Reihenfolge ändern und leere Ebenen löschen.
+- Mehrfachauswahl, Gruppierung, Kopieren/Einfügen, Duplizieren, Verschieben und Löschen.
+- Rückgängig/Wiederholen innerhalb der Bearbeitungssitzung.
+- Einrasten am Bildschirmraster und vorhandenen Punkten; Eckpunkte und Wegpunkte verschiebbar.
+- Grundlegende Objekt- und Linien-Stile, Tastaturkürzel.
+- Sichtbare Zeichenobjekte in SVG/Diagramm-PDF; alle Objekte und Ebenen in JSON.
+- Bestehende Projektdateien und Browserspeicherdaten bleiben verwendbar. ZIP ohne Unterordner.
+
 ## 1.1 – Professioneller Karteneditor
 - Alternative ZIP-Auslieferung ohne Unterordner; Leaflet-Verweise entsprechend angepasst. Keine Funktionsänderung.
 - Umbenennung in Routen Tool.
