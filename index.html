@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7fa">
+  <title>Routen Tool</title>
+  <link rel="stylesheet" href="leaflet.css">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="leaflet.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header class="app-header">
+  <button id="home" class="brand" title="Projektübersicht" aria-label="Routen Tool – Projektübersicht">
+    <span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M7 25V16L17 6h8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7" cy="25" r="3" fill="currentColor"/><circle cx="17" cy="6" r="2.8" fill="currentColor"/><circle cx="25" cy="6" r="3" fill="currentColor"/></svg></span>
+    <span><strong>Routen Tool</strong><small>Version 1.1</small></span>
+  </button>
+  <nav class="main-nav" aria-label="Hauptnavigation">
+    <button id="navProjects">Projekte</button>
+    <button id="navEditor">Editor</button>
+  </nav>
+  <div class="header-end"><button id="theme" class="subtle" aria-label="Farbschema umschalten">☾ Dunkel</button></div>
+</header>
+
+<section id="dashboard" class="dashboard" aria-labelledby="dashboardTitle">
+  <div class="dash-inner">
+    <div class="dash-heading"><div><h1 id="dashboardTitle">Meine Projekte</h1><p>Deine lokal gespeicherten Karten und Pläne.</p></div><div class="dash-actions"><button id="dashImport">JSON öffnen</button><button id="dashNew" class="primary">＋ Neuer Plan</button></div></div>
+    <div class="dash-filter"><label class="sr-only" for="searchProjects">Projekte suchen</label><input id="searchProjects" type="search" placeholder="Projekte suchen …"><span id="projectCount" class="muted" aria-live="polite"></span></div>
+    <div id="projectGrid" class="project-grid"></div>
+    <p id="libraryStatus" class="hint" role="status"></p>
+    <div class="storage-note"><strong>Lokaler Browserspeicher</strong><span>Deine Projekte bleiben auf diesem Gerät und in diesem Browser. Sichere wichtige Pläne regelmäßig als JSON-Datei.</span></div>
+  </div>
+</section>
+
+<main id="editor" hidden>
+  <div class="editor-toolbar">
+    <div class="toolbar-group">
+      <button id="new" title="Neuer Plan">＋ Neu</button>
+      <button id="save" class="primary">Speichern</button>
+      <button id="copy" title="Projekt unter neuer ID speichern">Als Kopie</button>
+      <button id="editorImport">JSON öffnen</button>
+    </div>
+    <div class="toolbar-group view-group">
+      <label class="sr-only" for="mode">Darstellung</label>
+      <select id="mode"><option value="geo">Geografisch</option><option value="minimal">Minimalistisch</option><option value="45">45°-Schema</option></select>
+      <button id="fit" title="Alle Punkte anzeigen">⌖ <span>Einpassen</span></button>
+    </div>
+    <div class="toolbar-group export-group">
+      <button id="exportPanel" title="Exportoptionen anzeigen">Export ▾</button>
+      <button id="toggleInspector" aria-expanded="true" aria-controls="inspector">Eigenschaften</button>
+    </div>
+  </div>
+  <nav class="tools" aria-label="Zeichenwerkzeuge">
+    <button id="selectTool" class="tool" aria-pressed="true" title="Karte verschieben oder Punkte auswählen"><span aria-hidden="true">↖</span><small>Auswahl</small></button>
+    <button id="addPoint" class="tool" aria-pressed="false" title="Punkte auf die Karte setzen"><span aria-hidden="true">＋</span><small>Punkt</small></button>
+    <button id="toolLine" class="tool" title="Neue Linie"><span aria-hidden="true">╱</span><small>Linie</small></button>
+    <button id="toolUndo" class="tool" title="Letzten Punkt entfernen"><span aria-hidden="true">↶</span><small>Entfernen</small></button>
+    <div class="tool-divider"></div>
+    <button id="toolMap" class="tool" title="Kartenausschnitt und Hintergrund"><span aria-hidden="true">▧</span><small>Karte</small></button>
+    <button id="toolExport" class="tool" title="Exportoptionen"><span aria-hidden="true">⇩</span><small>Export</small></button>
+  </nav>
+  <div class="workspace">
+    <div class="canvas-header"><div><strong id="displayTitle">Mein Linienplan</strong><small id="status" role="status" aria-live="polite">Bereit. Setze den ersten Punkt.</small></div><span id="modeBadge" class="pill">GEOGRAFISCH</span></div>
+    <div id="map"><div id="blankHint">Rasterkarte · OSM-Hintergrund rechts aktivieren</div></div>
+    <div id="diagram" hidden></div>
+    <div id="mapLegend"></div>
+    <footer><span id="mapPosition">Geografisch</span><span>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a> · <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a> · Nur Planung</span></footer>
+  </div>
+  <aside id="inspector" aria-label="Eigenschaften">
+    <div class="inspector-head"><strong>Eigenschaften</strong><button id="closeInspector" class="subtle" aria-label="Eigenschaften schließen">×</button></div>
+    <div class="inspector-tabs" role="tablist" aria-label="Eigenschaften auswählen">
+      <button id="tabLines" role="tab" aria-selected="true" aria-controls="linesPanel">Linien</button>
+      <button id="tabMap" role="tab" aria-selected="false" aria-controls="mapPanel">Karte</button>
+      <button id="tabExport" role="tab" aria-selected="false" aria-controls="outputPanel">Export</button>
+    </div>
+    <div class="inspector-scroll">
+      <section id="linesPanel" role="tabpanel" aria-labelledby="tabLines">
+        <label>Planname<input id="title" value="Mein Linienplan" maxlength="100"></label>
+        <div class="section-title"><h2>Linien</h2><button id="addLine" class="small">＋ Linie</button></div>
+        <div id="lines"></div>
+        <label>Linienname<input id="lineName" maxlength="60"></label>
+        <div class="row"><label>Farbe <input type="color" id="lineColor"></label><button id="delLine" class="danger">Linie löschen</button></div>
+        <div class="section-title"><h2>Wegpunkte</h2><button id="undo" class="small">Letzten entfernen</button></div>
+        <p class="hint">Mit dem Punktwerkzeug Punkte setzen. Zum Verschieben einen Punkt auf der Karte ziehen.</p>
+        <div id="points"></div>
+        <button id="route" class="wide">An Straßen ausrichten</button>
+        <button id="clearRoute" class="wide">Gerade Verbindungen</button>
+        <p class="hint" id="routeInfo"></p>
+      </section>
+      <section id="mapPanel" role="tabpanel" aria-labelledby="tabMap" hidden>
+        <h2>Darstellung</h2>
+        <label class="check"><input id="osm" type="checkbox"> OSM-Hintergrund (online)</label>
+        <label class="check"><input id="labels" type="checkbox" checked> Beschriftungen anzeigen</label>
+        <label class="check"><input id="legend" type="checkbox" checked> Legende anzeigen</label>
+        <h2>Kartenausschnitt</h2>
+        <label>OSM-Kartenlink oder Koordinaten<input id="placeLink" type="text" placeholder="52.346, 13.617"></label>
+        <button id="openPlace" class="wide">Ausschnitt übernehmen</button>
+        <p class="hint"><a href="https://www.openstreetmap.org/" target="_blank" rel="noopener">Ort auf OpenStreetMap suchen ↗</a> und Kartenlink kopieren.</p>
+        <label>Breitengrad<input id="lat" type="number" step="any" value="52.346"></label>
+        <label>Längengrad<input id="lng" type="number" step="any" value="13.617"></label>
+        <button id="go" class="wide">Ort anzeigen</button>
+      </section>
+      <section id="outputPanel" role="tabpanel" aria-labelledby="tabExport" hidden>
+        <h2>Plan exportieren</h2>
+        <button id="svgExport" class="wide">SVG-Grafik</button>
+        <button id="print" class="wide">PDF / Druck</button>
+        <button id="mapPrint" class="wide">Karte drucken (mit Hintergrund)</button>
+        <p class="hint">SVG und Diagramm-PDF enthalten die Linienansicht ohne Kartenkacheln.</p>
+        <h2>Projektsicherung</h2>
+        <button id="download" class="wide">JSON exportieren</button>
+        <p class="hint">Bearbeitbare Projektdatei zur Sicherung oder Übertragung.</p>
+        <h2>Gespeicherte Projekte</h2>
+        <label>Projekt auswählen<select id="projects"><option value="">Projekt wählen …</option></select></label>
+        <button id="load" class="wide">Projekt laden</button>
+      </section>
+    </div>
+  </aside>
+</main>
+<input id="file" type="file" accept=".json,application/json" hidden>
+</body>
+</html>
