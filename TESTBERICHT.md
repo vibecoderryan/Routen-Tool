@@ -1,15 +1,16 @@
-# Prüfung – Routen Tool 1.2
+# Prüfung – Routen Tool 1.3
 
 Erfolgreich geprüft:
-- JavaScript-Syntax aller eigenen Skripte und Leaflet.
+- JavaScript-Syntax aller Skripte und Leaflet.
 - HTML-IDs, referenzierte lokale Assets und Dateistruktur ohne Unterordner.
-- Simulierte Anwendungsinitialisierung mit Test-DOM und Test-Karte aus Version 1.1: Projektübersicht, Suche, Theme, Altprojekt öffnen, Wegpunkte, OSRM-Ergebnisverarbeitung, Kopie, Speichern, Export-Aufrufe, mobile Eigenschaften.
-- Simulierter Arbeitsablauf für alle fünf neuen Zeichentypen: Fläche, Gebäude, Pfeil, Text, Symbol. Eigenschaften, Ebenen anlegen/benennen, Sichtbarkeit, Sperre, Mehrfachauswahl, gruppieren/auflösen, Kopieren/Einfügen, duplizieren, Verschieben, Löschen, Rückgängig/Wiederholen, Snap-Einstellung, schematischer SVG-Aufbau, gespeicherte Ebenen und Objekte.
-- Projektmodell: Migration älterer Daten, Layer-Referenzen sowie geometrische Objektvalidierung; Gruppen und Kopien erhalten IDs und Referenzen.
+- Stil-Transformation mit OpenMapTiles-förmigen Testdaten: individuelle Farben, monochrome Palette, Straßenfilter (Legacy- und Ausdrucksfilter), separate Beschriftung, relative Ressourcenpfade, unveränderte Ausgangsdaten.
+- Simulierte Anwendungsinitialisierung inklusive der bisherigen Projekte, Zeichenwerkzeuge, Ebenen, Gruppen, Historie, Routenverarbeitung, Projektübersicht und Exporte.
+- Simulierte Kartensteuerung: Bestätigung/Ablehnen, Raster- und Vektorstilwechsel, iframe-Sandbox, Nachrichtenvalidierung, Zoomabgleich, Farbanpassung, Beschriftungen, Speicherung und erneute Freigabe. Kein aktiver Hintergrund bei Dashboard-/Schemaansicht.
+- Simulierter Vektor-Renderer: Initialisierung, Stilwechsel, Positionsabgleich, PNG-Snapshot für Kartendruck.
 - ZIP-Integritätsprüfung.
 
 Einschränkungen:
-- Die Tests ersetzen keinen vollständigen Browser- oder visuellen Test. Chromium ist in dieser Umgebung nicht installiert; reale Leaflet-Zeicheninteraktionen, iPhone/iPad-Darstellung, Live-OSRM/OSM und Druckausgabe wurden daher nicht im Browser verifiziert.
-- Raster ist bildschirmbezogen und zoomabhängig, nicht metrisch.
-- Freie direkte Bearbeitung erfolgt im Geo-Modus; schematische Linien bleiben abgeleitet.
-- Dauerhafte Projektversionshistorie, weitere Symbolbibliotheken, PWA und neue Kartenstile bleiben für kommende Versionen geplant.
+- Die Tests wurden mit Test-DOM, Test-Karte und Test-Stildaten durchgeführt, nicht mit tatsächlichen WebGL-, Leaflet- oder OpenFreeMap-Netzanfragen.
+- Der Chromium-Starter verweist auf ein fehlendes Browserprogramm; ein visueller PC-/iOS-Test und echte Druckprüfung waren nicht möglich.
+- Aktuelle Online-Verfügbarkeit, CORS-/WebGL-Verhalten und das isolierte Renderer-Zusammenspiel in Safari müssen nach dem Netlify-Deployment geprüft werden.
+- Vektorstile sind optional und internetabhängig; die Standard-Rasterkarte und leere Zeichenfläche bilden die Alternativen. Keine Offline-Kacheln.

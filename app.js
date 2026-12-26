@@ -3,16 +3,48 @@ const $=id=>document.getElementById(id);
 const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 const colors=['#146653','#3569a9','#b03c45','#90621b','#7b4a9e','#007e92'];
 const makeLine=(n=1,layerId='layer-base')=>({id:uid(),name:'Linie '+n,color:colors[(n-1)%colors.length],points:[],road:null,layerId,groupId:null,width:5,opacity:1,dash:'solid'});
-const fresh=()=>({version:1,id:uid(),title:'Mein Linienplan',center:[52.346,13.617],zoom:14,lines:[makeLine()],mode:'geo',labels:true,legend:true,layers:[RTModel.newLayer('layer-base','Zeichnung')],objects:[],snapGrid:false,snapObjects:false});
+const fresh=()=>({version:1,id:uid(),title:'Mein Linienplan',center:[52.346,13.617],zoom:14,lines:[makeLine()],mode:'geo',labels:true,legend:true,layers:[RTModel.newLayer('layer-base','Zeichnung')],objects:[],snapGrid:false,snapObjects:false,basemap:RTBasemap.normalize(null)});
 // Keep the version 1.0 storage namespace and JSON format compatible.
 const STORAGE_PREFIX='linienatlas.project.v1.';
 const THEME_KEY='routentool.theme.v1';
 let savedProjects=[],inspectorOpen=window.innerWidth>850,currentTab='lines';
-let p=fresh(),active=p.lines[0].id,adding=false,busy=false,osmOn=false,lastRoute=0;
-const map=L.map('map',{minZoom:3,maxZoom:19,preferCanvas:false}).setView(p.center,p.zoom);
+let p=fresh(),active=p.lines[0].id,adding=false,busy=false,lastRoute=0;
+const map=L.map('map',{minZoom:3,maxZoom:19,preferCanvas:false,zoomAnimation:false}).setView(p.center,p.zoom);
 const tile=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a>'});
 tile.on('tileerror',()=>status('Karte online gerade nicht erreichbar; Zeichnung bleibt erhalten.'));
 const layers=L.layerGroup().addTo(map);
+const basemap=new RTBasemapController({map,tile,container:$('map'),onState:updateBasemapState});
+let paletteKey='';
+const paletteInputs={land:'baseLand',water:'baseWater',green:'baseGreen',building:'baseBuilding',road:'baseRoad',label:'baseLabel'};
+function updateBasemapState({state,message,kind,configured}){
+ $('basemapStatus').textContent=message;
+ $('activateBasemap').hidden=!['consent','error'].includes(state);
+ $('activateBasemap').textContent=state==='error'?'Karte erneut laden':'Onlinekarte aktivieren';
+ $('blankHint').hidden=kind!=='blank'||configured!=='blank';
+ $('basemapNotice').hidden=!['loading','consent','error','warning'].includes(state);
+ $('basemapNotice').textContent=message;
+ $('map').classList.toggle('has-vector',kind==='vector');
+}
+function drawBasemapUI(){
+ const v=p.basemap;
+ $('basemapStyle').value=v.style;
+ $('baseLabelToggle').hidden=RTBasemap.kind(v)!=='vector'||v.style==='nolabels';
+ $('baseLabels').checked=v.labels;
+ $('palettePanel').hidden=v.style!=='custom';
+ const key=JSON.stringify(v.palette);
+ if(paletteKey!==key){for(const [k,id] of Object.entries(paletteInputs))$(id).value=v.palette[k];paletteKey=key}
+ const kind=RTBasemap.kind(v);
+ $('basemapSource').textContent=kind==='blank'?'Keine Kartenkacheln; zeichnen mit geografischen Koordinaten auf dem Raster.':kind==='raster'?'OpenStreetMap-Standardkacheln. Farben und Beschriftungen sind fest in der Karte enthalten.':'Vektorkarte: OpenFreeMap / OpenMapTiles / OpenStreetMap · WebGL und Internet erforderlich.';
+}
+function refreshBasemap(){
+ basemap.refresh(p.basemap,!$('editor').hidden&&p.mode==='geo');
+}
+function approveBasemap(v){
+ const kind=RTBasemap.kind(v);if(basemap.isAllowed(v))return true;
+ const msg=kind==='raster'?'Die Online-Standardkarte sendet Kartenausschnitt und IP-Adresse an OpenStreetMap. Fortfahren?':'Die Vektorkarte lädt MapLibre von UNPKG sowie OpenStreetMap-basierte Kartendaten von OpenFreeMap. IP-Adresse und Kartenausschnitt werden dabei übermittelt. Fortfahren?';
+ if(!confirm(msg))return false;
+ basemap.authorize(kind);return true;
+}
 const line=()=>p.lines.find(l=>l.id===active)||p.lines[0];
 function status(s){$('status').textContent=s}
 function dirty(){p.center=[map.getCenter().lat,map.getCenter().lng];p.zoom=map.getZoom();$('displayTitle').textContent=p.title}
@@ -186,7 +218,7 @@ function drawSidebar(){
  for(let [t,d] of [['↑',-1],['↓',1]]){let b=btn(t,()=>{if(!canEdit(l))return;record();[l.points[i],l.points[i+d]]=[l.points[i+d],l.points[i]];invalidateRoad(l);render()});b.disabled=!canEdit(l)||i+d<0||i+d>=l.points.length;b.title=d<0?'Nach oben':'Nach unten';r.append(b)}
  let remove=btn('×',()=>{if(!canEdit(l))return;record();l.points.splice(i,1);invalidateRoad(l);render()},'danger');remove.disabled=!canEdit(l);r.append(remove);box.append(r);$('points').append(box)
  });
- drawLayersUI();drawObjectsUI();drawToolsUI();
+ drawLayersUI();drawObjectsUI();drawToolsUI();drawBasemapUI();
 }
 function coords(l){return l.road?.coordinates||l.points.map(v=>[v.lat,v.lng])}
 function paneFor(item){
@@ -314,7 +346,7 @@ function makeDiagram(mode=p.mode){
  svg.append(sv('line',{x1:44,y1:height-45,x2:width-44,y2:height-45,stroke:'#d9e3e1'}),sv('text',{x:44,y:height-23,'font-size':12,'font-family':'Arial,sans-serif',fill:'#41615a'},'Routen Tool · © OpenStreetMap-Mitwirkende · Routing: OSRM · Nur Planungsdarstellung'));return svg
 }
 function drawDiagram(){$('diagram').replaceChildren(makeDiagram(p.mode))}
-function render(){dirty();drawSidebar();$('map').hidden=p.mode!=='geo';$('diagram').hidden=p.mode==='geo';$('modeBadge').textContent=p.mode==='geo'?'GEOGRAFISCH':p.mode==='45'?'45°-SCHEMA':'MINIMALISTISCH';if(p.mode==='geo'){if(!$('editor').hidden)map.invalidateSize();drawMap()}else{drawMap();drawDiagram()}updatePosition()}
+function render(){dirty();drawSidebar();$('map').hidden=p.mode!=='geo';$('diagram').hidden=p.mode==='geo';$('modeBadge').textContent=p.mode==='geo'?'GEOGRAFISCH':p.mode==='45'?'45°-SCHEMA':'MINIMALISTISCH';if(p.mode==='geo'){if(!$('editor').hidden)map.invalidateSize();drawMap()}else{drawMap();drawDiagram()}updatePosition();refreshBasemap()}
 map.on('moveend',()=>{dirty();$('lat').value=map.getCenter().lat.toFixed(5);$('lng').value=map.getCenter().lng.toFixed(5);updatePosition()});
 map.on('click',handleMapClick);
 map.on('zoomend',()=>{if(p.mode==='geo')drawMap()});
@@ -326,7 +358,19 @@ $('delLine').onclick=()=>{if(p.lines.length>1&&canEdit(line())&&confirm('Aktive 
 $('addPoint').onclick=()=>switchTool('point');
 $('undo').onclick=()=>{let l=line();if(!canEdit(l)||!l.points.length)return;record();l.points.pop();invalidateRoad(l);render()};
 $('mode').onchange=()=>{record();p.mode=$('mode').value;tool='select';adding=false;draft=[];render();status(p.mode==='geo'?'Geografische Koordinaten':'Schematisch – Straßenverlauf bewusst vereinfacht.')};
-$('osm').onchange=()=>{if($('osm').checked&&!osmOn){if(!confirm('Online-Karte: Dein Browser sendet Kartenausschnitt und IP-Adresse an OpenStreetMap. Fortfahren?')){$('osm').checked=false;return}osmOn=true;tile.addTo(map);$('blankHint').hidden=true}else{osmOn=false;map.removeLayer(tile);$('blankHint').hidden=false}};
+$('basemapStyle').onchange=()=>{
+ const next=RTBasemap.normalize({...p.basemap,style:$('basemapStyle').value});
+ if(!approveBasemap(next)){drawBasemapUI();return}
+ record();p.basemap=next;render();status(RTBasemap.names[next.style]+' ausgewählt.');
+};
+$('activateBasemap').onclick=()=>{if(!approveBasemap(p.basemap))return;basemap.retry()};
+$('baseLabels').onchange=()=>{record();p.basemap.labels=$('baseLabels').checked;render()};
+$('applyPalette').onclick=()=>{
+ if(!approveBasemap(p.basemap))return;
+ const palette={};for(const [key,id] of Object.entries(paletteInputs))palette[key]=$(id).value;
+ record();p.basemap=RTBasemap.normalize({...p.basemap,palette});render();status('Individuelle Kartenfarben gespeichert.');
+};
+$('resetPalette').onclick=()=>{record();p.basemap.palette={...RTBasemap.palette};paletteKey='';render();status('Kartenfarben zurückgesetzt.')};
 $('labels').onchange=()=>{record();p.labels=$('labels').checked;render()};$('legend').onchange=()=>{record();p.legend=$('legend').checked;render()};
 $('openPlace').onclick=()=>{try{let raw=$('placeLink').value.trim(),lat,lng,zoom=15;let pair=raw.match(/^(-?[0-9]+(?:\.[0-9]+)?)\s*[,; ]\s*(-?[0-9]+(?:\.[0-9]+)?)$/);if(pair){lat=Number(pair[1]);lng=Number(pair[2])}else{let u=new URL(raw);if(!['www.openstreetmap.org','openstreetmap.org'].includes(u.hostname))throw Error('Bitte OpenStreetMap-Kartenlink verwenden.');let m=u.hash.match(/^#map=(\d+)\/(-?[0-9.]+)\/(-?[0-9.]+)/);if(m){zoom=Number(m[1]);lat=Number(m[2]);lng=Number(m[3])}else{let a=u.searchParams.get('mlat'),b=u.searchParams.get('mlon');if(a===null||b===null)throw Error('Link ohne Kartenkoordinaten.');lat=Number(a);lng=Number(b)}}if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>85||Math.abs(lng)>180)throw Error('Ungültige Koordinaten.');p.mode='geo';render();map.setView([lat,lng],Math.max(3,Math.min(19,zoom)));status('Ausschnitt übernommen.');if(window.innerWidth<851)setInspector(false)}catch(e){status(e.message)}};
 $('go').onclick=()=>{let lat=Number($('lat').value),lng=Number($('lng').value);if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>85||Math.abs(lng)>180){status('Ungültige Koordinaten.');return}p.mode='geo';render();map.setView([lat,lng],15);if(window.innerWidth<851)setInspector(false)};
@@ -347,16 +391,25 @@ function validate(d){
  if(!d||d.version!==1||!Array.isArray(d.lines)||d.lines.length<1||d.lines.length>18)throw Error('Ungültiges Projektformat');
  if(!Array.isArray(d.center)||d.center.length!==2||!d.center.every(Number.isFinite)||Math.abs(d.center[0])>85||Math.abs(d.center[1])>180)throw Error('Ungültiger Kartenmittelpunkt');
  const ids=new Set();for(let l of d.lines){if(typeof l.name!=='string'||l.name.length>60||typeof l.id!=='string'||ids.has(l.id)||!/^#[0-9a-f]{6}$/i.test(l.color)||!Array.isArray(l.points)||l.points.length>100)throw Error('Ungültige Linie');ids.add(l.id);for(let v of l.points)if(typeof v.name!=='string'||v.name.length>80||typeof v.station!=='boolean'||!Number.isFinite(v.lat)||!Number.isFinite(v.lng)||Math.abs(v.lat)>85||Math.abs(v.lng)>180)throw Error('Ungültiger Punkt');if(l.road&&(!Array.isArray(l.road.coordinates)||l.road.coordinates.length>100000||!l.road.coordinates.every(c=>Array.isArray(c)&&c.length===2&&c.every(Number.isFinite)&&Math.abs(c[0])<=85&&Math.abs(c[1])<=180)||!Number.isFinite(l.road.distance)))throw Error('Ungültige Routenlinie')}
- if(typeof d.title!=='string'||d.title.length>100)throw Error('Ungültiger Titel');d.id=typeof d.id==='string'&&/^[a-zA-Z0-9-]{1,70}$/.test(d.id)?d.id:uid();d.mode=['geo','minimal','45'].includes(d.mode)?d.mode:'geo';d.zoom=Math.max(3,Math.min(19,Number(d.zoom)||14));d._revision=Number.isInteger(d._revision)&&d._revision>=0?d._revision:0;d.labels=d.labels!==false;d.legend=d.legend!==false;return RTModel.normalize(d,uid)
+ if(typeof d.title!=='string'||d.title.length>100)throw Error('Ungültiger Titel');d.id=typeof d.id==='string'&&/^[a-zA-Z0-9-]{1,70}$/.test(d.id)?d.id:uid();d.mode=['geo','minimal','45'].includes(d.mode)?d.mode:'geo';d.zoom=Math.max(3,Math.min(19,Number(d.zoom)||14));d._revision=Number.isInteger(d._revision)&&d._revision>=0?d._revision:0;d.labels=d.labels!==false;d.legend=d.legend!==false;d.basemap=RTBasemap.normalize(d.basemap);return RTModel.normalize(d,uid)
 }
-function activate(d){p=validate(d);active=p.lines[0].id;activeLayer=p.lines[0].layerId;selected.clear();past=[];future=[];draft=[];tool='select';adding=false;$('map').hidden=p.mode!=='geo';$('diagram').hidden=p.mode==='geo';showEditor();map.setView(p.center,p.zoom);render();status('Projekt geöffnet.');updatePosition()}
+function activate(d){const next=validate(d);basemap.stop();p=next;paletteKey='';active=p.lines[0].id;activeLayer=p.lines[0].layerId;selected.clear();past=[];future=[];draft=[];tool='select';adding=false;$('map').hidden=p.mode!=='geo';$('diagram').hidden=p.mode==='geo';showEditor();map.setView(p.center,p.zoom);render();status('Projekt geöffnet.');updatePosition()}
 function download(blob,ext){let a=document.createElement('a');let url=URL.createObjectURL(blob);a.href=url;a.download=(p.title.replace(/[^\p{L}\p{N} _-]/gu,'_')||'Routen Tool')+ext;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
 $('download').onclick=()=>{dirty();download(new Blob([JSON.stringify(p,null,2)],{type:'application/json'}),'.json')};
 $('file').onchange=async()=>{try{let f=$('file').files[0];if(!f)return;if(f.size>5000000)throw Error('Datei größer als 5 MB');let d=validate(JSON.parse(await f.text()));if(confirm('Aktuellen Plan durch diese Datei ersetzen?'))activate(d)}catch(e){status('Import: '+e.message);$('libraryStatus').textContent='Import: '+e.message}finally{$('file').value=''}};
 $('svgExport').onclick=()=>{let s=makeDiagram(p.mode);download(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n'+new XMLSerializer().serializeToString(s)],{type:'image/svg+xml;charset=utf-8'}),'.svg')};
 $('print').onclick=()=>{document.body.classList.remove('map-print');drawDiagram();window.print()};
-$('mapPrint').onclick=()=>{if(p.mode!=='geo')return;let el=$('map'),rect=el.getBoundingClientRect();document.body.style.setProperty('--map-w',rect.width+'px');document.body.style.setProperty('--map-h',rect.height+'px');document.body.style.setProperty('--map-scale',String(Math.min(1040/rect.width,570/rect.height)));printingMap=true;drawMap();document.body.classList.add('map-print');window.print();};
-window.addEventListener('afterprint',()=>{document.body.classList.remove('map-print');if(printingMap){printingMap=false;drawMap()}});
+$('mapPrint').onclick=async()=>{
+ if(p.mode!=='geo')return;
+ if(RTBasemap.kind(p.basemap)!=='blank'&&(basemap.current==='blank'||basemap.state==='loading'||basemap.state==='error')){status('Bitte Onlinekarte zuerst vollständig laden.');return}
+ if(basemap.current==='vector'){
+  $('mapPrint').disabled=true;status('Vektorkarte für Druck vorbereiten …');
+  const ok=await basemap.preparePrint();$('mapPrint').disabled=false;
+  if(!ok){status('Kartenhintergrund konnte nicht für den Druck erfasst werden. Erneut versuchen oder Diagramm-PDF verwenden.');return}
+ }
+ let el=$('map'),rect=el.getBoundingClientRect();document.body.style.setProperty('--map-w',rect.width+'px');document.body.style.setProperty('--map-h',rect.height+'px');document.body.style.setProperty('--map-scale',String(Math.min(1040/rect.width,570/rect.height)));printingMap=true;drawMap();document.body.classList.add('map-print');window.print();
+};
+window.addEventListener('afterprint',()=>{document.body.classList.remove('map-print');basemap.removePrintImage();if(printingMap){printingMap=false;drawMap()}});
 $('new').onclick=()=>{if(confirm('Neuen Plan erstellen? Ungespeicherte Änderungen gehen verloren.'))activate(fresh())};
 function refresh(){
  try{
@@ -396,10 +449,10 @@ function showEditor(){
  $('navEditor').setAttribute('aria-current','page');$('navProjects').removeAttribute('aria-current');
  setInspector(inspectorOpen);
  if(wasHidden&&p.mode==='geo'){map.invalidateSize({animate:false});map.setView(center,zoom,{animate:false})}
- requestAnimationFrame(()=>{if(!$('editor').hidden&&p.mode==='geo'){map.invalidateSize({animate:false});drawMap()}});
+ requestAnimationFrame(()=>{if(!$('editor').hidden&&p.mode==='geo'){map.invalidateSize({animate:false});drawMap();refreshBasemap()}});
 }
 function showDashboard(){
- $('editor').hidden=true;$('dashboard').hidden=false;
+ $('editor').hidden=true;$('dashboard').hidden=false;refreshBasemap();
  $('navProjects').setAttribute('aria-current','page');$('navEditor').removeAttribute('aria-current');
  refresh();
 }

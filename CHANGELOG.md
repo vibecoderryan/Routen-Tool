@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3 – Kartengrundlagen und Kartenstile
+- Leere Zeichenfläche, OpenStreetMap Standard, helle und dunkle Vektorkarte, Schwarz-Weiß, Nur Straßen, Ohne Beschriftungen, individuelle Farben.
+- Individuelle Farben für sechs Kartenkategorien und separate Kartenbeschriftungen.
+- Kartenstil und Farben in JSON-/Browserprojekten gespeichert; ältere Projekte behalten die leere Zeichenfläche als Standard.
+- Externer Kartenrenderer nur nach Zustimmung, isoliertes iframe, sichtbarer Lade-/Fehlerzustand und erneuter Ladeversuch.
+- Vektor-Kartenhintergrund für Kartendruck als temporäres Bild erfassen.
+- Leaflet-Zoomanimation deaktiviert, damit Vektorkarte und Zeichenebenen besser synchron bleiben.
+- Alle bisherigen Zeichen- und Ebenenfunktionen bleiben erhalten.
+- ZIP ohne Unterordner.
+
 ## 1.2 – Zeichenwerkzeuge und Ebenen
 - Flächen, rechteckige Gebäude, Pfeile, Texte und fünf geometrische Symbole.
 - Ebenen anlegen, umbenennen, ein-/ausblenden, sperren, Reihenfolge ändern und leere Ebenen löschen.

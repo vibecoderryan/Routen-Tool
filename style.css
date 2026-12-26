@@ -197,3 +197,17 @@ footer a{color:inherit}
 .rt-move-handle{background:#2563eb;color:#fff;border:2px solid white;display:flex;align-items:center;justify-content:center;border-radius:50%;font-weight:700;box-shadow:0 1px 5px #0004}
 @media(max-width:850px){.tools{justify-content:flex-start}.tool{flex:0 0 52px;min-width:52px}#drawingHint{max-width:170px}.editor-toolbar{gap:4px}.toolbar-group{gap:4px}}
 @media print{#drawingActions,.rt-handle,.rt-move-handle{display:none!important}.rt-selection-ring{outline:0!important}#map.snap-grid::after{display:none}}
+/* 1.3 opt-in basemap, independent of editor layers */
+.rt-vector-frame,.rt-vector-print{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;z-index:190;display:block}
+.rt-vector-print{z-index:191;object-fit:fill}
+#basemapNotice{position:absolute;z-index:700;bottom:40px;left:12px;max-width:calc(100% - 24px);background:var(--surface);color:var(--muted);padding:7px 10px;border:1px solid var(--border);border-radius:6px;box-shadow:var(--shadow);font-size:11px;pointer-events:none}
+.palette-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}
+.palette-grid label{display:flex;flex-direction:column;align-items:flex-start;margin:3px 0}
+.palette-grid input[type=color]{width:100%!important;min-height:36px}
+@media print{#basemapNotice{display:none!important}.rt-vector-frame{display:none!important}.rt-vector-print{display:block!important}}
+/* Map pane is z-index 400; keep the vector canvas underneath it and the
+   optional visible snapping guide above the map, without intercepting input. */
+#map.snap-grid::after{z-index:405;opacity:.65}
+.rt-vector-frame.is-gray,.rt-vector-print.is-gray{filter:grayscale(1)}
+/* Prevent the background iframe/image from intercepting Leaflet or editor input. */
+#map .rt-vector-frame,#map .rt-vector-print{pointer-events:none}
