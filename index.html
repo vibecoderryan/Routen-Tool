@@ -5,19 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f7fa">
   <title>Routen Tool</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="leaflet.css">
   <link rel="stylesheet" href="style.css">
   <script defer src="leaflet.js"></script>
+  <script defer src="route-model.js"></script>
   <script defer src="editor-model.js"></script>
   <script defer src="basemap-style.js"></script>
   <script defer src="basemap-controller.js"></script>
+  <script defer src="plan-tools.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
 <header class="app-header">
   <button id="home" class="brand" title="Projektübersicht" aria-label="Routen Tool – Projektübersicht">
     <span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M7 25V16L17 6h8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7" cy="25" r="3" fill="currentColor"/><circle cx="17" cy="6" r="2.8" fill="currentColor"/><circle cx="25" cy="6" r="3" fill="currentColor"/></svg></span>
-    <span><strong>Routen Tool</strong><small>Version 1.3</small></span>
+    <span><strong>Routen Tool</strong><small>Version 1.8</small></span>
   </button>
   <nav class="main-nav" aria-label="Hauptnavigation">
     <button id="navProjects">Projekte</button>
@@ -29,7 +33,7 @@
 <section id="dashboard" class="dashboard" aria-labelledby="dashboardTitle">
   <div class="dash-inner">
     <div class="dash-heading"><div><h1 id="dashboardTitle">Meine Projekte</h1><p>Deine lokal gespeicherten Karten und Pläne.</p></div><div class="dash-actions"><button id="dashImport">JSON öffnen</button><button id="dashNew" class="primary">＋ Neuer Plan</button></div></div>
-    <div class="dash-filter"><label class="sr-only" for="searchProjects">Projekte suchen</label><input id="searchProjects" type="search" placeholder="Projekte suchen …"><span id="projectCount" class="muted" aria-live="polite"></span></div>
+    <div class="dash-filter"><label class="sr-only" for="searchProjects">Projekte suchen</label><input id="searchProjects" type="search" placeholder="Projekte suchen …"><select id="folderFilter" aria-label="Ordner"><option value="">Alle Ordner</option></select><select id="categoryFilter" aria-label="Kategorie"><option value="">Alle Kategorien</option></select><label class="check"><input id="showTrash" type="checkbox"> Papierkorb</label><span id="projectCount" class="muted" aria-live="polite"></span></div>
     <div id="projectGrid" class="project-grid"></div>
     <p id="libraryStatus" class="hint" role="status"></p>
     <div class="storage-note"><strong>Lokaler Browserspeicher</strong><span>Deine Projekte bleiben auf diesem Gerät und in diesem Browser. Sichere wichtige Pläne regelmäßig als JSON-Datei.</span></div>
@@ -47,7 +51,7 @@
     </div>
     <div class="toolbar-group view-group">
       <label class="sr-only" for="mode">Darstellung</label>
-      <select id="mode"><option value="geo">Geografisch</option><option value="minimal">Minimalistisch</option><option value="45">45°-Schema</option></select>
+      <select id="mode"><option value="geo">Geografisch</option><option value="minimal">Minimalistisch</option><option value="45">45°-Schema</option><option value="90">90°-Raster</option><option value="free">Individuelles Schema</option></select>
       <button id="fit" title="Alle Punkte anzeigen">⌖ <span>Einpassen</span></button>
     </div>
     <div class="toolbar-group export-group">
@@ -65,6 +69,7 @@
     <button id="toolText" class="tool" aria-pressed="false" title="Text setzen"><span aria-hidden="true">T</span><small>Text</small></button>
     <button id="toolSymbol" class="tool" aria-pressed="false" title="Symbol setzen"><span aria-hidden="true">◇</span><small>Symbol</small></button>
     <div class="tool-divider"></div>
+    <button id="toolRoutes" class="tool" title="Routen bearbeiten"><span aria-hidden="true">⌁</span><small>Route</small></button>
     <button id="toolMap" class="tool" title="Kartenausschnitt und Hintergrund"><span aria-hidden="true">▧</span><small>Karte</small></button>
     <button id="toolExport" class="tool" title="Exportoptionen"><span aria-hidden="true">⇩</span><small>Export</small></button>
   </nav>
@@ -73,15 +78,17 @@
     <div id="map"><div id="blankHint">Leere Zeichenfläche · Kartengrundlage rechts auswählen</div><div id="basemapNotice" hidden role="status"></div><div id="drawingActions" hidden><span id="drawingHint"></span><button id="finishShape" class="primary">Fertig</button><button id="cancelShape">Abbrechen</button></div></div>
     <div id="diagram" hidden></div>
     <div id="mapLegend"></div>
-    <footer><span id="mapPosition">Geografisch</span><span>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a> · <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a> · Nur Planung</span></footer>
+    <footer><span id="mapPosition">Geografisch</span><span>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a> · <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">Routing: FOSSGIS / OSRM</a> · <a href="https://www.openstreetmap.org/edit" target="_blank" rel="noopener">Karte verbessern</a> · Nur Planung</span></footer>
   </div>
   <aside id="inspector" aria-label="Eigenschaften">
     <div class="inspector-head"><strong>Eigenschaften</strong><button id="closeInspector" class="subtle" aria-label="Eigenschaften schließen">×</button></div>
     <div class="inspector-tabs" role="tablist" aria-label="Eigenschaften auswählen">
       <button id="tabLines" role="tab" aria-selected="true" aria-controls="linesPanel">Linien</button>
+      <button id="tabRoutes" role="tab" aria-selected="false" aria-controls="routesPanel">Routen</button>
       <button id="tabObjects" role="tab" aria-selected="false" aria-controls="objectsPanel">Objekte</button>
       <button id="tabLayers" role="tab" aria-selected="false" aria-controls="layersPanel">Ebenen</button>
       <button id="tabMap" role="tab" aria-selected="false" aria-controls="mapPanel">Karte</button>
+      <button id="tabPlan" role="tab" aria-selected="false" aria-controls="planPanel">Plan</button>
       <button id="tabExport" role="tab" aria-selected="false" aria-controls="outputPanel">Export</button>
     </div>
     <div class="inspector-scroll">
@@ -92,15 +99,49 @@
         <label>Linienname<input id="lineName" maxlength="60"></label>
         <label>Ebene der Linie<select id="lineLayer"></select></label>
         <label>Linienstärke<input id="lineWidth" type="number" min="1" max="18" step="1"></label>
-        <label>Linienstil<select id="lineDash"><option value="solid">Durchgezogen</option><option value="dash">Gestrichelt</option><option value="dot">Gepunktet</option></select></label>
+        <label class="check"><input id="lineRound" type="checkbox"> Abgerundete Ecken</label><label>Linienstil<select id="lineDash"><option value="solid">Durchgezogen</option><option value="dash">Gestrichelt</option><option value="dot">Gepunktet</option></select></label>
         <label>Deckkraft (%)<input id="lineOpacity" type="number" min="10" max="100"></label>
         <div class="row"><label>Farbe <input type="color" id="lineColor"></label><button id="delLine" class="danger">Linie löschen</button></div>
         <div class="section-title"><h2>Wegpunkte</h2><button id="undo" class="small">Letzten entfernen</button></div>
         <p class="hint">Mit dem Punktwerkzeug Punkte setzen. Zum Verschieben einen Punkt auf der Karte ziehen.</p>
         <div id="points"></div>
-        <button id="route" class="wide">An Straßen ausrichten</button>
-        <button id="clearRoute" class="wide">Gerade Verbindungen</button>
-        <p class="hint" id="routeInfo"></p>
+        <button id="openRoutes" class="wide">Routen und Abschnitte bearbeiten ›</button>
+      </section>
+      <section id="routesPanel" role="tabpanel" aria-labelledby="tabRoutes" hidden>
+        <div class="section-title"><h2>Routenplanung</h2></div>
+        <label>Aktive Linie<select id="routeLine"></select></label>
+        <label>Verkehrsmittel<select id="routeProfile"><option value="car">Auto</option><option value="foot">Fußgänger</option></select></label>
+        <div class="route-summary"><strong id="routeDistance">0 m</strong><span id="routeInfo" class="hint"></span></div>
+        <button id="route" class="wide primary">Automatische Abschnitte berechnen</button>
+        <button id="clearRoute" class="wide">Automatische Verläufe zurücksetzen</button>
+        <p class="hint">Wegpunkte werden in ihrer Reihenfolge verbunden. Manuelle Abschnitte bleiben erhalten.</p>
+        <h2>Streckenabschnitt</h2>
+        <label>Abschnitt wählen<select id="segmentSelect"></select></label>
+        <div id="segmentProperties" hidden>
+          <label>Führung<select id="segmentMode"><option value="auto">Automatisch</option><option value="manual">Manuell</option></select></label>
+          <label class="check"><input id="segmentInherit" type="checkbox" checked> Linienfarbe übernehmen</label>
+          <label id="segmentColorLabel">Abschnittsfarbe<input id="segmentColor" type="color"></label>
+          <div class="hint" id="segmentDistance"></div>
+          <button id="segmentRoute" class="wide">Nur diesen Abschnitt berechnen</button>
+          <button id="segmentEdit" class="wide">Verlauf manuell bearbeiten</button>
+          <button id="segmentStraight" class="wide">Abschnitt begradigen</button>
+          <p class="hint">Im Bearbeitungsmodus: auf die Karte tippen, um einen Knick einzufügen; blaue Griffe verschieben.</p>
+          <div id="bendList"></div>
+        </div>
+        <h2>Darstellung</h2>
+        <label class="check"><input id="routeArrows" type="checkbox"> Richtungspfeile</label>
+        <label class="check"><input id="routeNumbered" type="checkbox"> Wegpunkte nummerieren</label>
+        <label class="check"><input id="routeEndpoints" type="checkbox"> Start- und Zielsymbole</label>
+        <label>Paralleler Linienversatz (px)<input id="routeOffset" type="number" min="-24" max="24" step="1"></label>
+        <p class="hint">Versatz ist eine Darstellungshilfe; echte Koordinaten und Entfernung bleiben unverändert.</p>
+        <h2>Verbindungen & Verzweigungen</h2>
+        <label>Wegpunkt dieser Linie<select id="junctionSource"></select></label>
+        <button id="branchRoute" class="wide">Neue Linie ab diesem Punkt</button>
+        <label>Ziellinie<select id="junctionLine"></select></label>
+        <label>Zielwegpunkt<select id="junctionTarget"></select></label>
+        <button id="linkRoutes" class="wide">Wegpunkte verbinden</button>
+        <button id="unlinkRoute" class="wide">Verbindung lösen</button>
+        <p class="hint">Verbundene Wegpunkte bilden eine gemeinsame Kreuzung. Beim Verschieben folgen alle verbundenen Punkte.</p>
       </section>
       <section id="objectsPanel" role="tabpanel" aria-labelledby="tabObjects" hidden>
         <div class="section-title"><h2>Auswahl</h2><button id="multiSelect" class="small" aria-pressed="false">Mehrfachauswahl</button></div>
@@ -116,12 +157,12 @@
         <div id="objectList"></div>
         <h2>Neue Objekte</h2>
         <label>Textinhalt<input id="newText" maxlength="100" value="Text"></label>
-        <label>Symbol für nächstes Objekt<select id="newSymbol"><option value="circle">Kreis</option><option value="square">Quadrat</option><option value="diamond">Raute</option><option value="triangle">Dreieck</option><option value="cross">Kreuz</option></select></label>
-        <div id="objectProperties" hidden>
+        <label>Symbol für nächstes Objekt<select id="newSymbol"><option value="circle">Kreis</option><option value="square">Quadrat</option><option value="diamond">Raute</option><option value="triangle">Dreieck</option><option value="cross">Kreuz</option><option value="stage">Bühne</option><option value="wc">WC</option><option value="food">Gastronomie</option><option value="parking">Parkplatz</option><option value="stop">Haltestelle</option><option value="road">Straße</option><option value="exit">Notausgang</option><option value="aid">Erste Hilfe</option><option value="assembly">Sammelplatz</option><option value="house">Gebäude</option><option value="power">Strom</option><option value="custom">Eigenes Bild/Symbol</option></select></label>
+        <label>Eigenes Bild/Symbol (PNG, JPEG, WebP)<input id="newImage" type="file" accept="image/png,image/jpeg,image/webp"></label><p class="hint" id="imageHint">Nach Auswahl mit dem Symbolwerkzeug platzieren.</p><div id="objectProperties" hidden>
           <h2>Objekteigenschaften</h2>
           <label>Name<input id="objectName" maxlength="100"></label>
-          <label id="objectTextLabel">Text<input id="objectText" maxlength="100"></label>
-          <label id="objectSymbolLabel">Symbol<select id="objectSymbol"><option value="circle">Kreis</option><option value="square">Quadrat</option><option value="diamond">Raute</option><option value="triangle">Dreieck</option><option value="cross">Kreuz</option></select></label>
+          <label id="objectFontLabel">Schrift<select id="objectFont"><option value="sans-serif">Sans Serif</option><option value="serif">Serif</option><option value="monospace">Monospace</option></select></label><label id="objectAngleLabel">Drehung (°)<input id="objectAngle" type="number" min="-180" max="180" value="0"></label><label id="objectTextLabel">Text<input id="objectText" maxlength="100"></label>
+          <label id="objectSymbolLabel">Symbol<select id="objectSymbol"><option value="circle">Kreis</option><option value="square">Quadrat</option><option value="diamond">Raute</option><option value="triangle">Dreieck</option><option value="cross">Kreuz</option><option value="stage">Bühne</option><option value="wc">WC</option><option value="food">Gastronomie</option><option value="parking">Parkplatz</option><option value="stop">Haltestelle</option><option value="road">Straße</option><option value="exit">Notausgang</option><option value="aid">Erste Hilfe</option><option value="assembly">Sammelplatz</option><option value="house">Gebäude</option><option value="power">Strom</option><option value="custom">Eigenes Bild/Symbol</option></select></label>
           <div class="row"><label>Farbe<input id="objectColor" type="color"></label><label id="objectFillLabel">Füllfarbe<input id="objectFill" type="color"></label></div>
           <label>Linienstärke<input id="objectWidth" type="number" min="1" max="18"></label>
           <label>Deckkraft (%)<input id="objectOpacity" type="number" min="10" max="100"></label>
@@ -169,12 +210,44 @@
         <label>Längengrad<input id="lng" type="number" step="any" value="13.617"></label>
         <button id="go" class="wide">Ort anzeigen</button>
       </section>
+      <section id="planPanel" role="tabpanel" aria-labelledby="tabPlan" hidden>
+      <h2>Projekt &amp; Plan</h2>
+      <label>Ordner<input id="planFolder" maxlength="60" placeholder="z. B. Veranstaltungen"></label>
+      <label>Kategorie<input id="planCategory" maxlength="60" placeholder="z. B. Lageplan"></label>
+      <label>Untertitel<input id="planSubtitle" maxlength="100"></label>
+      <label>Ersteller<input id="planAuthor" maxlength="80"></label>
+      <label>Datum<input id="planDate" type="date"></label>
+      <label>Bemerkungen<textarea id="planNotes" maxlength="280" rows="3"></textarea></label>
+      <label>Zusätzliche Legende (eine Zeile pro Eintrag)<textarea id="planLegend" maxlength="240" rows="4" placeholder="WC · Toiletten"></textarea></label>
+      <label class="check"><input id="planAutoLegend" type="checkbox"> Automatische Linien- und Symbollegende</label>
+      <label class="check"><input id="planNorth" type="checkbox"> Nordpfeil (geografisch)</label>
+      <label class="check"><input id="planScale" type="checkbox"> Maßstab (geografisch)</label>
+      <label class="check"><input id="planLabelAvoid" type="checkbox"> Beschriftungsoptimierung</label>
+      <label>Logo laden<input id="planLogo" type="file" accept="image/png,image/jpeg,image/webp"></label>
+      <button id="removeLogo" class="wide">Logo entfernen</button>
+      <h2>Schema bearbeiten</h2><p class="hint">Wegpunkte im Schema direkt ziehen; geographische Koordinaten und Routing bleiben erhalten. Gemeinsame Knoten werden zusammen verschoben.</p>
+      <button id="resetSchema" class="wide">Schema-Positionen zurücksetzen</button>
+      <h2>Versionen</h2>
+      <label>Frühere gespeicherte Version<select id="projectHistory"></select></label>
+      <button id="restoreVersion" class="wide">Als neue Kopie öffnen</button>
+      <p class="hint">Bis zu fünf lokale Versionen je Projekt, solange Speicher verfügbar. Wichtig: JSON-Sicherung bleibt empfohlen.</p>
+      </section>
       <section id="outputPanel" role="tabpanel" aria-labelledby="tabExport" hidden>
         <h2>Plan exportieren</h2>
+        <label>Papierformat<select id="paperSize"><option>A5</option><option selected>A4</option><option>A3</option><option>A2</option><option>A1</option><option>A0</option></select></label>
+        <label>Ausrichtung<select id="paperOrientation"><option value="landscape">Querformat</option><option value="portrait">Hochformat</option></select></label>
+        <label>Seitenrand (mm)<input type="number" id="paperMargin" min="0" max="30" value="10"></label>
+        <label>Bildauflösung (dpi)<select id="imageDpi"><option>72</option><option selected>150</option><option>300</option><option>600</option></select></label>
+        <label class="check"><input type="checkbox" id="imageTransparent"> Transparenter PNG-/SVG-Hintergrund</label>
+        <button id="previewPlan" class="wide">Druckvorschau</button>
+        <button id="pngExport" class="wide">PNG-Grafik</button>
+        <button id="jpegExport" class="wide">JPEG-Grafik</button>
+        <button id="geojsonExport" class="wide">GeoJSON</button>
+        <button id="gpxExport" class="wide">GPX</button>
         <button id="svgExport" class="wide">SVG-Grafik</button>
         <button id="print" class="wide">PDF / Druck</button>
         <button id="mapPrint" class="wide">Karte drucken (mit Hintergrund)</button>
-        <p class="hint">SVG und Diagramm-PDF enthalten alle sichtbaren Zeichenobjekte und Linien ohne Kartenkacheln.</p>
+        <p class="hint">Bild, SVG und Diagramm-PDF ohne Online-Kartenkacheln; Kartenhintergrund nur über „Karte drucken“. GeoJSON und GPX verwenden die echten Koordinaten, nie das Schema. GPX enthält Routen und Stationen, keine Flächen.</p>
         <h2>Projektsicherung</h2>
         <button id="download" class="wide">JSON exportieren</button>
         <p class="hint">Bearbeitbare Projektdatei zur Sicherung oder Übertragung.</p>
@@ -186,5 +259,5 @@
   </aside>
 </main>
 <input id="file" type="file" accept=".json,application/json" hidden>
-</body>
+<dialog id="printPreview"><div class="preview-head"><strong>Druckvorschau</strong><button id="closePreview">Schließen</button><button id="previewPrint" class="primary">PDF / Druck</button></div><div id="previewSheet"></div></dialog></body>
 </html>

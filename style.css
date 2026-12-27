@@ -211,3 +211,43 @@ footer a{color:inherit}
 .rt-vector-frame.is-gray,.rt-vector-print.is-gray{filter:grayscale(1)}
 /* Prevent the background iframe/image from intercepting Leaflet or editor input. */
 #map .rt-vector-frame,#map .rt-vector-print{pointer-events:none}
+/* 1.4 routing */
+.inspector-tabs{grid-template-columns:repeat(6,minmax(0,1fr));padding:0 3px}
+.inspector-tabs button{font-size:10px;padding:5px 2px}
+.route-summary{padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);display:flex;flex-direction:column;gap:2px}
+.route-summary strong{font-size:22px;letter-spacing:-.6px}
+.route-summary .hint{margin:0}
+.route-bend{display:flex;align-items:center;justify-content:space-between;font-size:12px;padding:4px 3px;border-bottom:1px solid var(--border)}
+.rt-route-point{background:#fff;border:2px solid #2563eb;border-radius:4px;box-shadow:0 1px 5px #0004}
+.rt-route-badge{display:flex;align-items:center;justify-content:center;box-sizing:border-box;font:700 10px/1 system-ui;background:#fff;border:2px solid #2563eb;color:#17233a;border-radius:50%;box-shadow:0 1px 5px #0004}
+.rt-route-badge.rt-endpoint{border-radius:5px;font-size:10px}
+.rt-route-badge.rt-junction{outline:2px solid #64748b;outline-offset:2px}
+@media print{.rt-route-point{display:none!important}}
+.rt-junction{outline:2px solid #64748b;outline-offset:2px}
+/* 1.8: project controls, plan preview and independent schematic handles. */
+.dash-filter {display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dash-filter select{width:auto;max-width:200px}
+.project-wrap{min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:13px;overflow:hidden}
+.project-wrap .project-card{width:100%;border:0;border-radius:0;box-shadow:none}
+.project-actions{display:flex;gap:6px;padding:8px;flex-wrap:wrap}
+.project-actions button{flex:1;font-size:12px}
+.inspector-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+textarea{width:100%;font:inherit;background:var(--surface);color:var(--ink);border:1px solid var(--border);border-radius:7px;padding:8px;resize:vertical}
+#diagram .schema-draggable{cursor:grab;touch-action:none}
+#diagram .schema-draggable:active{cursor:grabbing}
+#printPreview{border:1px solid var(--border);background:var(--surface);color:var(--ink);border-radius:14px;width:min(95vw,900px);max-height:92dvh;overflow:auto;padding:14px}
+#printPreview::backdrop{background:#101820a0}
+.preview-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.preview-head strong{flex:1}
+#previewSheet{background:white;box-shadow:0 2px 8px #0003;width:100%;box-sizing:border-box}
+#previewSheet svg{display:block;width:100%;height:100%}
+@media print{#printPreview{display:none!important}}
+#mapNorth{position:absolute;z-index:500;pointer-events:none;right:12px;top:12px;background:#fff;color:#142c35;padding:8px 10px;border:1px solid #d5e0dc;border-radius:6px;font-weight:800;font-size:15px;box-shadow:0 2px 6px #0001}
+#mapMeta{position:absolute;z-index:500;pointer-events:none;left:48px;top:12px;max-width:min(70%,390px);background:#fffffff4;color:#142c35;border:1px solid #d5e0dc;border-radius:6px;padding:8px 12px;box-shadow:0 2px 6px #0001;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:4px}
+#mapMeta img{max-width:90px;max-height:60px;object-fit:contain;align-self:start}#mapMeta small{font-size:11px;white-space:pre-wrap}
+@media print{body.map-print #status{display:none!important}}
+#mapPrintFrame{display:flex;flex:1;min-height:0;position:relative}
+@media print{
+ body.map-print #mapPrintFrame{display:block!important;position:relative!important;width:var(--map-print-width)!important;height:var(--map-print-height)!important;margin:0 auto!important;overflow:hidden!important;break-inside:avoid}
+ body.map-print #mapPrintFrame #map{position:absolute!important;left:0;top:0;margin:0!important;transform-origin:top left!important}
+ body.map-print .canvas-header,body.map-print footer{padding:4px 0!important}
+}

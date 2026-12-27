@@ -3,7 +3,7 @@
  'use strict';
  const types=['polygon','building','arrow','text','symbol'];
  const names={polygon:'Fläche',building:'Gebäude',arrow:'Pfeil',text:'Text',symbol:'Symbol'};
- const shapes=['circle','square','diamond','triangle','cross'];
+ const shapes=['circle','square','diamond','triangle','cross','stage','wc','food','parking','stop','road','exit','aid','assembly','house','power','custom'];
  const color=(x,fallback)=>typeof x==='string'&&/^#[a-f0-9]{6}$/i.test(x)?x:fallback;
  const finite=(x,min,max,fallback)=>typeof x==='number'&&Number.isFinite(x)?Math.max(min,Math.min(max,x)):fallback;
  const validCoord=x=>Array.isArray(x)&&x.length===2&&x.every(Number.isFinite)&&Math.abs(x[0])<=85&&Math.abs(x[1])<=180;
@@ -60,18 +60,18 @@
   // Validate before applying; caller can reject all changes atomically.
   if(!positions(item).every(([y,x])=>validCoord([y+dy,x+dx])))return false;
   if(item.type)item.points=item.points.map(([y,x])=>[y+dy,x+dx]);
-  else {for(const v of item.points){v.lat+=dy;v.lng+=dx}item.road=null}
+  else {if(root.RTRoute)root.RTRoute.translate(item,dy,dx);else {for(const v of item.points){v.lat+=dy;v.lng+=dx}item.road=null}}
   return true;
  }
  function groupSelection(p,selected,id){const el=allItems(p).find(x=>x.id===id);if(!el||!editable(p,el))return [];return el.groupId?allItems(p).filter(x=>x.groupId===el.groupId&&editable(p,x)).map(x=>x.id):[id]}
  function cloneItems(p,selected,uid){
-  const found=allItems(p).filter(x=>selected.has(x.id)&&editable(p,x)),groups=new Map();
+  const found=allItems(p).filter(x=>selected.has(x.id)&&editable(p,x)),groups=new Map(),nodes=new Map();
   const lines=found.filter(x=>!x.type).length,objects=found.length-lines;
   if(p.lines.length+lines>18||p.objects.length+objects>500)throw Error('Objektlimit erreicht');
   return found.map(item=>{
    const out=copy(item);out.id=uid();out.name=(out.name.slice(0,(out.type?100:60)-8)+' (Kopie)');
    if(out.groupId){if(!groups.has(out.groupId))groups.set(out.groupId,uid());out.groupId=groups.get(out.groupId)}
-   if(!out.type)for(const v of out.points)v.id=uid();
+   if(!out.type){if(root.RTRoute)root.RTRoute.cloneReferences(out,uid,nodes);else for(const v of out.points)v.id=uid()}
    return out;
   });
  }

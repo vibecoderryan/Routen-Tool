@@ -1,4 +1,25 @@
+# Routen Tool – Changelog
+
+## 1.8 – 27.12.2026
+- Vollständiger abgestimmter statischer Ausbau 1.5–1.8.
+- 90°- und individuelles Schema, unabhängige Wegpunktpositionen, vereinfachte Routen und Beschriftungsoptimierung.
+- Plan-Metadaten, Legende, Logo, Bilder, Symbolbibliothek, Schriften, Nord und Maßstab.
+- A5–A0, Druckvorschau, Bild- und geografische Exporte, PDF über Browserdruck.
+- Projektordner/-kategorien, Zwischenspeichern, Versionsverlauf, Duplikate, Papierkorb, Offline-PWA.
+- Lokale Datenspeicherung und frühere Projekte bleiben erhalten; Pi-Konten separat.
+- Echte Desktop-/Mobilbrowser- und Exporttests; technische Grenzen siehe README und Testbericht.
+
 # Changelog
+
+## 1.4 – Erweiterte Routenplanung
+- Neues Routenregister mit Auto-/Fußgängerprofil, Zwischenzielen und Abschnittsauswahl.
+- Manuelle und automatische Abschnitte kombinierbar; automatische Berechnung lässt manuelle Geometrie unangetastet.
+- Abschnittsfarben, manuelles Einfügen/Entfernen/Verschieben von Knicken, Distanzübersicht.
+- Richtungspfeile, Start-/Zielmarkierungen, Wegpunktnummern und paralleler Darstellungsversatz.
+- Gemeinsame Wegpunkte, Verzweigungen und explizite Kreuzungsverbindungen mit Sperrschutz.
+- Öffentlicher FOSSGIS-OSRM-Dienst, Zustimmung pro Berechnung, begrenzte Anfragen, Erhalt früherer Verläufe bei Fehler.
+- Migration bereits gespeicherter Gesamtstrecken in Abschnittsdaten; Export der sichtbaren Route und ihrer Stile.
+- Bestehende Editor- und Kartenfunktionen erhalten; ZIP ohne Unterordner.
 
 ## 1.3 – Kartengrundlagen und Kartenstile
 - Leere Zeichenfläche, OpenStreetMap Standard, helle und dunkle Vektorkarte, Schwarz-Weiß, Nur Straßen, Ohne Beschriftungen, individuelle Farben.
